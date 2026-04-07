@@ -4,18 +4,17 @@ from nltk.corpus import wordnet as wn
 def synonym_replace(text):
     words = text.split()
     #print(words)
+    if not words: return text
     r_word = random.choice(words)
     try:
         syn = wn.synsets(r_word)
+        if syn:
+            synn = syn[0].lemmas()[0].name().replace('_', ' ')
+            # Replace only the specific chosen word
+            new_words = [synn if w == r_word else w for w in words]
+            return " ".join(new_words)
     except:
         return text
-    if syn:
-        synn = syn[0].lemmas[0].name()
-        for i in words:
-            if i == r_word:
-                words.append(synn)
-            else:
-                words.append(i)
 
 def random_insertion(text):
     words = text.split()
