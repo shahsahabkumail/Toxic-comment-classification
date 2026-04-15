@@ -7,6 +7,7 @@ import joblib
 #from transformers import DistilBertTokenizerFast, DistilBertForSequenceClassification
 #import torch
 #import torch.nn.functional as F
+from analyzer import suggestions
 
 ### Staging
 
@@ -18,6 +19,8 @@ if "processed_text" not in st.session_state:
     st.session_state.processed_text = None
 if "processed_column" not in st.session_state:
     st.session_state.processed_column = None
+if "suggestions" not in st.session_state:
+    st.session_state.suggestions = {}
 
 #### STAGE 1: Input, Preprocessing, Augmentation   #########
 
@@ -45,31 +48,61 @@ if st.session_state.stage == 1:
         st.write("Your Input: ", InputData)
         mainInput = InputData
 
-    #main input csv to be preffered
     if mainInput is not None:
-        st.subheader("Preprocessing Options")
-        col1 , col2 , col3 = st.columns(3)
-        with col1:
-            use_lower = st.checkbox("Lowercase")
-            use_rm_num = st.checkbox("Remove Numbers")
-        with col2:
-            use_rm_url = st.checkbox("Remove URLs")
-            use_rm_pn = st.checkbox("Remove Punctuation")
-        with col3:
-            use_rm_wh = st.checkbox("Remove Extra Whitespace")
+        if st.button("Analyze Content & Suggest Settings"):
+            st.session_state.suggestions = suggestions(mainInput)
+            st.toast("Suggestions updated based on your data!")
 
-        st.subheader("Augmentation Options (Use with caution as it may alter the meaning of the text)")
-        col4 , col5 , col6 = st.columns(3)
+        st.subheader("Preprocessing Options")
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            use_lower = st.checkbox("Lowercase", value=st.session_state.suggestions.get("use_lower", False))
+            use_rm_num = st.checkbox("Remove Numbers", value=st.session_state.suggestions.get("use_rm_num", False))
+        with col2:
+            use_rm_url = st.checkbox("Remove URLs", value=st.session_state.suggestions.get("use_rm_url", False))
+            use_rm_pn = st.checkbox("Remove Punctuation", value=st.session_state.suggestions.get("use_rm_pn", False))
+        with col3:
+            use_rm_wh = st.checkbox("Remove Extra Whitespace", value=st.session_state.suggestions.get("use_rm_wh", False))
+
+        st.subheader("Augmentation Options")
+        col4, col5, col6 = st.columns(3)
         with col4:
-            use_synonym = st.checkbox("Synonym Replace")
-            use_insertion = st.checkbox("Random Insertion")
-            use_swap = st.checkbox("Random Swap")
+            use_synonym = st.checkbox("Synonym Replace", value=st.session_state.suggestions.get("use_synonym", False))
+            use_insertion = st.checkbox("Random Insertion", value=st.session_state.suggestions.get("use_insertion", False))
+            use_swap = st.checkbox("Random Swap", value=st.session_state.suggestions.get("use_swap", False))
         with col5:
-            use_delete = st.checkbox("Random Delete")
-            use_shuffle = st.checkbox("Sentence Shuffle")
+            use_delete = st.checkbox("Random Delete", value=st.session_state.suggestions.get("use_delete", False))
+            use_shuffle = st.checkbox("Sentence Shuffle", value=st.session_state.suggestions.get("use_shuffle", False))
         with col6:
-            use_crop = st.checkbox("Sentence Crop")
-            use_noise = st.checkbox("Noise Injection")
+            use_crop = st.checkbox("Sentence Crop", value=st.session_state.suggestions.get("use_crop", False))
+            use_noise = st.checkbox("Noise Injection", value=st.session_state.suggestions.get("use_noise", False))
+
+
+    # main input csv to be preffered
+    # if mainInput is not None:
+    #     st.subheader("Preprocessing Options")
+    #     col1 , col2 , col3 = st.columns(3)
+    #     with col1:
+    #         use_lower = st.checkbox("Lowercase")
+    #         use_rm_num = st.checkbox("Remove Numbers")
+    #     with col2:
+    #         use_rm_url = st.checkbox("Remove URLs")
+    #         use_rm_pn = st.checkbox("Remove Punctuation")
+    #     with col3:
+    #         use_rm_wh = st.checkbox("Remove Extra Whitespace")
+
+    #     st.subheader("Augmentation Options (Use with caution as it may alter the meaning of the text)")
+    #     col4 , col5 , col6 = st.columns(3)
+    #     with col4:
+    #         use_synonym = st.checkbox("Synonym Replace")
+    #         use_insertion = st.checkbox("Random Insertion")
+    #         use_swap = st.checkbox("Random Swap")
+    #     with col5:
+    #         use_delete = st.checkbox("Random Delete")
+    #         use_shuffle = st.checkbox("Sentence Shuffle")
+    #     with col6:
+    #         use_crop = st.checkbox("Sentence Crop")
+    #         use_noise = st.checkbox("Noise Injection")
 
         if isinstance(mainInput, str):
 
@@ -146,6 +179,7 @@ if st.session_state.stage == 1:
         st.session_state.processed_text = augmented_text
         st.session_state.stage = 2
         st.rerun()
+
 
 ##### Stage 1: Comlete ###### No changes needed####
 

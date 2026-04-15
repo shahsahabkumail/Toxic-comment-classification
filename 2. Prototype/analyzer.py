@@ -1,23 +1,29 @@
-# analyzer.py
 import re
 import pandas as pd
 
-def analyze_text_needs(input_data):
+def suggestions(input_data):
+    
     if isinstance(input_data, pd.DataFrame):
-       
-        text_sample = " ".join(input_data.iloc[:100].astype(str).values.flatten())
+        # Get first 50 rows of the first text column found
+        text_cols = input_data.select_dtypes(include=['object']).columns
+        if len(text_cols) > 0:
+            sample_text = " ".join(input_data[text_cols[0]].astype(str).head(50))
+        else:
+            return {}
     else:
-        text_sample = input_data
+        sample_text = str(input_data)
 
+    # Logic-based suggestions
     suggestions = {
-        "use_lower": True,
-        "use_rm_num": bool(re.search(r'\d', text_sample)),
-        "use_rm_url": bool(re.search(r'https?://\S+|www\.\S+', text_sample)),
-        "use_rm_pn": bool(re.search(r'[^\w\s]', text_sample)),
-        "use_rm_wh": text_sample.startswith(" ") or text_sample.endswith(" ") or "  " in text_sample,
-
-        "use_synonym": len(text_sample.split()) < 10, 
-        "use_noise": False 
+        "use_lower": True, # Standard practice
+        "use_rm_num": bool(re.search(r'\d', sample_text)),
+        "use_rm_url": bool(re.search(r'https?://\S+|www\.\S+', sample_text)),
+        "use_rm_pn": bool(re.search(r'[^\w\s]', sample_text)),
+        "use_rm_wh": bool(re.search(r'\s{2,}', sample_text)),
+        # Augmentation: Suggest if text is short (under ~15 words avg)
+        "use_synonym": len(sample_text.split()) / 50 < 15,
+        "use_noise": False, # Keep specialized ones off by default
+        "use_shuffle": len(sample_text.split('.')) > 2 # Suggest if multiple sentences
     }
     
     return suggestions
