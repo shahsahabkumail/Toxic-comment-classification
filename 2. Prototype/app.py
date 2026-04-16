@@ -28,8 +28,8 @@ if st.session_state.stage == 1:
 
     st.title("Toxic Comment Classification")
 
-    InputData = st.text_input("Enter Comments")
-    InputFile = st.file_uploader("Upload CSV file ", type=["csv"], accept_multiple_files=False)
+    InputData = st.text_input("Enter Comments", key="input_text", on_change=lambda: st.session_state.update(suggestions={}))
+    InputFile = st.file_uploader("Upload CSV file ", type=["csv"], accept_multiple_files=False, key="input_file", on_change=lambda: st.session_state.update(suggestions={}))
     
     if InputData and len(InputData) > 2000:
         st.warning(f"Input is too long! Only the first {2000} characters will be used.")
@@ -303,4 +303,7 @@ elif st.session_state.stage == 2:
         st.session_state.processed_text = None
         st.session_state.processed_df = None
         st.session_state.processed_column = None
+        st.session_state.suggestions = {}
+        st.session_state.input_text = ""
+        st.session_state.input_file = None
         st.rerun()
