@@ -49,9 +49,12 @@ if st.session_state.stage == 1:
         mainInput = InputData
 
     if mainInput is not None:
-        if st.button("Analyze Content & Suggest Settings"):
+        current_hash = hash(str(mainInput))
+        if st.session_state.get("last_input_hash") != current_hash:
             st.session_state.suggestions = suggestions(mainInput)
-            st.toast("Suggestions updated based on your data!")
+            st.session_state.last_input_hash = current_hash
+            for i, j in st.session_state.suggestions.items():
+                st.session_state[i] = j
 
         st.subheader("Preprocessing Options")
         col1, col2, col3 = st.columns(3)
@@ -176,9 +179,22 @@ if st.session_state.stage == 1:
                 st.session_state.processed_df = df
                 st.session_state.processed_column = col_name
     if st.button("Proceed to Prediction"):
-        st.session_state.processed_text = augmented_text
-        st.session_state.stage = 2
-        st.rerun()
+        if mainInput is None or (isinstance(mainInput, str) and not mainInput.strip()):
+            st.error("Please enter some text or upload a file first.")
+        elif isinstance(mainInput, str):
+            if not st.session_state.processed_text or not st.session_state.processed_text.strip():
+                st.error("The processed text is empty! (Check if your preprocessing settings removed everything).")
+            else:
+                st.session_state.stage = 2
+                st.rerun()
+        elif isinstance(mainInput, pd.DataFrame):
+            if st.session_state.processed_df is None:
+                st.error("Dataframe processing failed. Please check your settings.")
+            else:
+                st.session_state.processed_text = augmented_text
+                st.session_state.stage = 2
+                st.rerun()
+            
 
 
 ##### Stage 1: Comlete ###### No changes needed####

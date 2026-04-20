@@ -15,7 +15,7 @@ def suggestions(input_data):
 
     # Logic-based suggestions
     suggestions = {
-        "use_lower": True, # Standard practice
+        "use_lower": True,
         "use_rm_num": bool(re.search(r'\d', sample_text)),
         "use_rm_url": bool(re.search(r'https?://\S+|www\.\S+', sample_text)),
         "use_rm_pn": bool(re.search(r'[^\w\s]', sample_text)),
