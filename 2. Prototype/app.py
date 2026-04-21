@@ -4,7 +4,7 @@ import pandas as pd
 from preprocessing import preprocessing_text
 from augmentation import augmentation
 import joblib
-from transformers import DistilBertTokenizerFast, DistilBertForSequenceClassification
+#from transformers import DistilBertTokenizerFast, DistilBertForSequenceClassification
 import torch
 import torch.nn.functional as F
 from analyzer import suggestions
@@ -13,10 +13,12 @@ from analyzer import suggestions
 def load_models():
     log_reg = joblib.load("Toxic Comment Classification Model TF-IDF Log Reg.pk1")
     
+    from transformers import DistilBertTokenizerFast, DistilBertForSequenceClassification
     tokenizer = DistilBertTokenizerFast.from_pretrained("./toxic_distilbert")
     bert_model = DistilBertForSequenceClassification.from_pretrained("./toxic_distilbert")
     
     return log_reg, tokenizer, bert_model
+
 
 ### Staging
 
@@ -37,8 +39,8 @@ if st.session_state.stage == 1:
 
     st.title("Toxic Comment Classification")
 
-    InputData = st.text_input("Enter Comments", key="input_text", on_change=lambda: st.session_state.update(suggestions={}))
-    InputFile = st.file_uploader("Upload CSV file ", type=["csv"], accept_multiple_files=False, key="input_file", on_change=lambda: st.session_state.update(suggestions={}))
+    InputData = st.text_input("Enter Comments")
+    InputFile = st.file_uploader("Upload CSV file ", type=["csv"], accept_multiple_files=False)
     
     if InputData and len(InputData) > 2000:
         st.warning(f"Input is too long! Only the first {2000} characters will be used.")
@@ -58,9 +60,12 @@ if st.session_state.stage == 1:
         mainInput = InputData
 
     if mainInput is not None:
-        if st.button("Analyze Content & Suggest Settings"):
+        current_hash = hash(str(mainInput))
+        if st.session_state.get("last_input_hash") != current_hash:
             st.session_state.suggestions = suggestions(mainInput)
-            st.toast("Suggestions updated based on your data!")
+            st.session_state.last_input_hash = current_hash
+            for i, j in st.session_state.suggestions.items():
+                st.session_state[i] = j
 
         st.subheader("Preprocessing Options")
         col1, col2, col3 = st.columns(3)
@@ -184,21 +189,24 @@ if st.session_state.stage == 1:
 
                 st.session_state.processed_df = df
                 st.session_state.processed_column = col_name
-    if mainInput is None or (isinstance(mainInput, str) and not mainInput.strip()):
-        st.error("Please enter some text or upload a file first.")
-    elif isinstance(mainInput, str):
-        if augmented_text:
-            st.session_state.processed_text = augmented_text
-            st.session_state.stage = 2
-            st.rerun()
-        else:
-            st.error("The processed text is empty! Check your settings.")
-    elif isinstance(mainInput, pd.DataFrame):
-        if st.session_state.processed_df is None:
-            st.error("Dataframe processing failed. Please check your settings.")
-        else:
-            st.session_state.stage = 2
-            st.rerun()
+    if st.button("Proceed to Prediction"):
+        if mainInput is None or (isinstance(mainInput, str) and not mainInput.strip()):
+            st.error("Please enter some text or upload a file first.")
+        elif isinstance(mainInput, str):
+            if augmented_text:
+                st.session_state.processed_text = augmented_text
+                st.session_state.stage = 2
+                st.rerun()
+            else:
+                st.error("The processed text is empty! Check your settings.")
+        elif isinstance(mainInput, pd.DataFrame):
+            if st.session_state.processed_df is None:
+                st.error("Dataframe processing failed. Please check your settings.")
+            else:
+                st.session_state.processed_text = augmented_text
+                st.session_state.stage = 2
+                st.rerun()
+            
 
 
 ##### Stage 1: Comlete ###### No changes needed####
@@ -212,14 +220,24 @@ elif st.session_state.stage == 2:
         "Choose a model:",
         ["TF-IDF + Logistic Regression", "DistilBERT"]
     )
-
     log_reg, tokenizer, bert_model = load_models()
-
     if model_choice == "TF-IDF + Logistic Regression":
+        #model = joblib.load("Toxic Comment Classification Model TF-IDF Log Reg.pk1")
+        #tokenizer = None
         model = log_reg
     else:
+        # importing after selection to save memory if not needed
+        # from transformers import DistilBertTokenizerFast, DistilBertForSequenceClassification
+        # import torch
+        # import torch.nn.functional as F
+
+        # tokenizer = DistilBertTokenizerFast.from_pretrained("./toxic_distilbert")
+        #model = DistilBertForSequenceClassification.from_pretrained("./toxic_distilbert")
+        
         model = bert_model
         model.eval()
+
+
     if st.session_state.processed_df is not None:
 
         df = st.session_state.processed_df.copy()
@@ -318,7 +336,4 @@ elif st.session_state.stage == 2:
         st.session_state.processed_text = None
         st.session_state.processed_df = None
         st.session_state.processed_column = None
-        st.session_state.suggestions = {}
-        st.session_state.input_text = ""
-        st.session_state.input_file = None
         st.rerun()
