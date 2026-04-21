@@ -4,10 +4,19 @@ import pandas as pd
 from preprocessing import preprocessing_text
 from augmentation import augmentation
 import joblib
-#from transformers import DistilBertTokenizerFast, DistilBertForSequenceClassification
-#import torch
-#import torch.nn.functional as F
+from transformers import DistilBertTokenizerFast, DistilBertForSequenceClassification
+import torch
+import torch.nn.functional as F
 from analyzer import suggestions
+
+@st.cache_resource
+def load_models():
+    log_reg = joblib.load("Toxic Comment Classification Model TF-IDF Log Reg.pk1")
+    
+    tokenizer = DistilBertTokenizerFast.from_pretrained("./toxic_distilbert")
+    bert_model = DistilBertForSequenceClassification.from_pretrained("./toxic_distilbert")
+    
+    return log_reg, tokenizer, bert_model
 
 ### Staging
 
@@ -175,10 +184,21 @@ if st.session_state.stage == 1:
 
                 st.session_state.processed_df = df
                 st.session_state.processed_column = col_name
-    if st.button("Proceed to Prediction"):
-        st.session_state.processed_text = augmented_text
-        st.session_state.stage = 2
-        st.rerun()
+    if mainInput is None or (isinstance(mainInput, str) and not mainInput.strip()):
+        st.error("Please enter some text or upload a file first.")
+    elif isinstance(mainInput, str):
+        if augmented_text:
+            st.session_state.processed_text = augmented_text
+            st.session_state.stage = 2
+            st.rerun()
+        else:
+            st.error("The processed text is empty! Check your settings.")
+    elif isinstance(mainInput, pd.DataFrame):
+        if st.session_state.processed_df is None:
+            st.error("Dataframe processing failed. Please check your settings.")
+        else:
+            st.session_state.stage = 2
+            st.rerun()
 
 
 ##### Stage 1: Comlete ###### No changes needed####
@@ -193,17 +213,12 @@ elif st.session_state.stage == 2:
         ["TF-IDF + Logistic Regression", "DistilBERT"]
     )
 
-    if model_choice == "TF-IDF + Logistic Regression":
-        model = joblib.load("Toxic Comment Classification Model TF-IDF Log Reg.pk1")
-        tokenizer = None
-    else:
-        # importing after selection to save memory if not needed
-        from transformers import DistilBertTokenizerFast, DistilBertForSequenceClassification
-        import torch
-        import torch.nn.functional as F
+    log_reg, tokenizer, bert_model = load_models()
 
-        tokenizer = DistilBertTokenizerFast.from_pretrained("./toxic_distilbert")
-        model = DistilBertForSequenceClassification.from_pretrained("./toxic_distilbert")
+    if model_choice == "TF-IDF + Logistic Regression":
+        model = log_reg
+    else:
+        model = bert_model
         model.eval()
     if st.session_state.processed_df is not None:
 
