@@ -32,4 +32,4 @@ Test it: Type a sentence like "I love this project!" (Non-Toxic) or something me
 
 ########
  Note on Model Weights:
-Due to file size limits, the trained DistilBERT model (model.safetensors) is stored on Google Drive. You can download it [HERE] and place it in the /2. Prototype/toxic_distilbert/ folder to run the project locally.
+Due to file size limits, the trained DistilBERT model (model.safetensors) is stored on Google Drive. You can download it (no longer available use own distilbert model) and place it in the /2. Prototype/toxic_distilbert/ folder to run the project locally.
